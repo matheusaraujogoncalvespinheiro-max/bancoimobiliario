@@ -666,8 +666,8 @@ export default function AdminPanel({ socket, onLogout }) {
 
                     <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '8px', fontSize: '12px', padding: '8px', background: '#f8fafc', borderRadius: '8px' }}>
                       <span>🏦 Caixa: <strong>M$ {Number(comp.vaultBalance || 0).toLocaleString('pt-BR')}</strong></span>
-                      <span style={{ color: Number(comp.embezzledTotal) > 0 ? '#dc2626' : 'inherit' }}>
-                        🕵️ Desviado: <strong>M$ {Number(comp.embezzledTotal || 0).toLocaleString('pt-BR')}</strong>
+                      <span style={{ color: (Number(comp.embezzledTotal || 0) + Number(comp.skimmedTotal || 0)) > 0 ? '#dc2626' : 'inherit' }}>
+                        🕵️ Desviado: <strong>M$ {(Number(comp.embezzledTotal || 0) + Number(comp.skimmedTotal || 0)).toLocaleString('pt-BR')}</strong>
                       </span>
                       <span>🚨 Denúncias: <strong>{comp.reportsCount || 0}/{comp.nonOwnerInvestorsCount || 0} ({comp.reportPercent || 0}%)</strong></span>
                       {comp.investigation?.status === 'open' && (

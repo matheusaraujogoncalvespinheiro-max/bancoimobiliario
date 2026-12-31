@@ -233,9 +233,12 @@ export default function InvestmentsPanel({ user, socket, investmentsData }) {
                 <div style={{ fontSize: '16px', fontWeight: 'bold' }}>M$ {Number(comp.sharePrice).toLocaleString('pt-BR')}</div>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Retorno / Rodada (por cota)</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Retorno / Rodada ({qty} cota{qty > 1 ? 's' : ''})</div>
                 <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--success)' }}>
-                  +M$ {Number(comp.effectiveYield).toLocaleString('pt-BR')}
+                  +M$ {(qty * Number(comp.marketYield)).toLocaleString('pt-BR')}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  M$ {Number(comp.marketYield).toLocaleString('pt-BR')} por cota
                 </div>
               </div>
               <div>
@@ -302,7 +305,7 @@ export default function InvestmentsPanel({ user, socket, investmentsData }) {
                     💼 Suas cotas: {myPos.shares} (Investido: M$ {Number(myPos.totalInvested).toLocaleString('pt-BR')})
                   </div>
                   <div style={{ fontSize: '13px', color: '#15803d', fontWeight: '600' }}>
-                    Rende +M$ {Number(myPos.expectedReturnPerRound).toLocaleString('pt-BR')}/rodada
+                    Retorno previsto ({myPos.shares} cota{myPos.shares > 1 ? 's' : ''}): +M$ {Number(myPos.expectedReturnPerRound).toLocaleString('pt-BR')}/rodada
                   </div>
                 </div>
 
@@ -456,8 +459,13 @@ export default function InvestmentsPanel({ user, socket, investmentsData }) {
                             <strong>{inv.username}</strong> — {inv.shares} cota{inv.shares > 1 ? 's' : ''} (pagou M${' '}
                             {Number(inv.totalInvested).toLocaleString('pt-BR')})
                           </span>
-                          <span style={{ color: '#047857', fontWeight: '600' }}>
-                            Devolve M$ {Number(inv.expectedReturnPerRound).toLocaleString('pt-BR')}/rodada
+                          <span style={{ color: '#047857', fontWeight: '600', textAlign: 'right' }}>
+                            Recebe M$ {Number(inv.actualReturnPerRound).toLocaleString('pt-BR')}/rodada
+                            {Number(inv.ownerSkimFromInvestor) > 0 && (
+                              <span style={{ color: '#b45309', display: 'block', fontSize: '11px' }}>
+                                (anunciado M$ {Number(inv.expectedReturnPerRound).toLocaleString('pt-BR')} • você embolsa +M$ {Number(inv.ownerSkimFromInvestor).toLocaleString('pt-BR')})
+                              </span>
+                            )}
                           </span>
                         </div>
                       ))}

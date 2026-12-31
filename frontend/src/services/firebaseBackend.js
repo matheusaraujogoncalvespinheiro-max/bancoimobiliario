@@ -189,6 +189,7 @@ const DEFAULT_COMPANIES = [
     ownerId: null,
     vaultBalance: 0,
     embezzledTotal: 0,
+    skimmedTotal: 0,
     roundPurchases: 0,
     roundBuyers: {},
     trend: 'stable',
@@ -209,6 +210,7 @@ const DEFAULT_COMPANIES = [
     ownerId: null,
     vaultBalance: 0,
     embezzledTotal: 0,
+    skimmedTotal: 0,
     roundPurchases: 0,
     roundBuyers: {},
     trend: 'stable',
@@ -229,6 +231,7 @@ const DEFAULT_COMPANIES = [
     ownerId: null,
     vaultBalance: 0,
     embezzledTotal: 0,
+    skimmedTotal: 0,
     roundPurchases: 0,
     roundBuyers: {},
     trend: 'stable',
@@ -249,6 +252,7 @@ const DEFAULT_COMPANIES = [
     ownerId: null,
     vaultBalance: 0,
     embezzledTotal: 0,
+    skimmedTotal: 0,
     roundPurchases: 0,
     roundBuyers: {},
     trend: 'stable',
@@ -269,6 +273,7 @@ const DEFAULT_COMPANIES = [
     ownerId: null,
     vaultBalance: 0,
     embezzledTotal: 0,
+    skimmedTotal: 0,
     roundPurchases: 0,
     roundBuyers: {},
     trend: 'stable',
@@ -289,6 +294,7 @@ const DEFAULT_COMPANIES = [
     ownerId: null,
     vaultBalance: 0,
     embezzledTotal: 0,
+    skimmedTotal: 0,
     roundPurchases: 0,
     roundBuyers: {},
     trend: 'stable',
@@ -379,6 +385,7 @@ function normalizeGame(raw) {
       if (!c.roundBuyers) c.roundBuyers = {};
       if (!c.reports) c.reports = {};
       if (c.ownerYield === undefined) c.ownerYield = c.marketYield;
+      if (c.skimmedTotal === undefined) c.skimmedTotal = 0;
     }
   }
   return g;
@@ -838,12 +845,15 @@ export async function apiFetch(path, options = {}) {
           .filter((p) => Number(p.companyId) === Number(c.id))
           .map((p) => {
             const u = findUser(g, p.userId);
-            const effYield = c.ownerId ? Number(c.ownerYield) : Number(c.marketYield);
+            const mYield = Number(c.marketYield);
+            const effYield = c.ownerId ? Math.min(Number(c.ownerYield ?? mYield), mYield) : mYield;
             const roundsSince = currentRound - Number(p.lastWithdrawRound ?? 0);
             return {
               ...p,
               username: u?.username || 'Desconhecido',
-              expectedReturnPerRound: Number(p.shares) * effYield,
+              expectedReturnPerRound: Number(p.shares) * mYield,
+              actualReturnPerRound: Number(p.shares) * effYield,
+              ownerSkimFromInvestor: Number(p.shares) * Math.max(0, mYield - effYield),
               roundsUntilWithdraw: Math.max(0, 3 - roundsSince),
             };
           });
@@ -1154,6 +1164,7 @@ export function createRealtimeSocket() {
             const owner = findUser(g, comp.ownerId);
             if (owner && !owner.isBankrupt && Number(owner.jailedRounds) <= 0) {
               owner.balance += totalSkim;
+              comp.skimmedTotal = Number(comp.skimmedTotal || 0) + totalSkim;
               if (banco) banco.balance -= totalSkim;
               addTransaction(g, banco?.id, owner.id, totalSkim);
               ctx.pushEvent(owner.id, 'pix_received', {
@@ -1169,19 +1180,18 @@ export function createRealtimeSocket() {
           const uniqueBuyers = Object.keys(comp.roundBuyers || {}).length;
           const minPrice = round1000(comp.baseSharePrice * 0.5);
           const maxPrice = round1000(comp.baseSharePrice * 2.2);
-          const minYield = round1000(comp.baseYield * 0.4);
-          const maxYield = round1000(comp.baseYield * 2.2);
+          const yieldRatio = Number(comp.baseYield) / Number(comp.baseSharePrice);
 
           if (purchases > 0) {
             // Quanto mais compradores e cotas na rodada, mais sobe (entre +10% e +25%)
             const factor = Math.min(0.25, 0.08 + uniqueBuyers * 0.05 + purchases * 0.02);
             comp.sharePrice = Math.min(maxPrice, round1000(comp.sharePrice * (1 + factor)));
-            comp.marketYield = Math.min(maxYield, round1000(comp.marketYield * (1 + factor)));
+            comp.marketYield = round1000(comp.sharePrice * yieldRatio);
             comp.trend = 'up';
           } else {
             // Ninguém comprou nessa rodada: cota e retorno caem -10%
             comp.sharePrice = Math.max(minPrice, round1000(comp.sharePrice * 0.9));
-            comp.marketYield = Math.max(minYield, round1000(comp.marketYield * 0.9));
+            comp.marketYield = round1000(comp.sharePrice * yieldRatio);
             comp.trend = 'down';
           }
 
@@ -1737,6 +1747,7 @@ export function createRealtimeSocket() {
         comp.ownerId = buyer.id;
         comp.ownerYield = Number(comp.marketYield || comp.baseYield);
         comp.embezzledTotal = 0;
+        comp.skimmedTotal = 0;
         comp.reports = {};
         comp.investigation = null;
 
@@ -1854,7 +1865,7 @@ export function createRealtimeSocket() {
         const percent = totalInvestors > 0 ? (reportedCount / totalInvestors) * 100 : 0;
 
         if (percent >= 70) {
-          const stolen = Number(comp.embezzledTotal || 0);
+          const stolen = Number(comp.embezzledTotal || 0) + Number(comp.skimmedTotal || 0);
           const owner = findUser(g, comp.ownerId);
           if (stolen > 0) {
             comp.investigation = {
@@ -1920,6 +1931,8 @@ export function createRealtimeSocket() {
         addTransaction(g, owner.id, ferias?.id, totalCost);
 
         comp.embezzledTotal = 0;
+        comp.skimmedTotal = 0;
+        comp.ownerYield = Number(comp.marketYield || comp.baseYield);
         comp.reports = {};
         comp.investigation = {
           ...comp.investigation,
