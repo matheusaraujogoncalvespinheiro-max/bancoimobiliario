@@ -25,6 +25,9 @@ export default function AdminPanel({ socket, onLogout }) {
   const [loans, setLoans] = useState([]);
   const [specialCards, setSpecialCards] = useState([]);
   const [cardRequests, setCardRequests] = useState([]);
+  const [investmentsData, setInvestmentsData] = useState({ round: 0, companies: [], requests: [] });
+  const [transferBuyer, setTransferBuyer] = useState({});
+  const [transferPrice, setTransferPrice] = useState({});
 
   const [bancoId, setBancoId] = useState(null);
   const [feriasId, setFeriasId] = useState(null);
@@ -119,6 +122,14 @@ export default function AdminPanel({ socket, onLogout }) {
     } catch (e) { console.error(e); }
   };
 
+  const fetchInvestments = async () => {
+    try {
+      const res = await apiFetch('/api/investments');
+      const data = await res.json();
+      if (data && Array.isArray(data.companies)) setInvestmentsData(data);
+    } catch (e) { console.error(e); }
+  };
+
   useEffect(() => {
     fetchData();
     fetchHistory();
@@ -126,12 +137,14 @@ export default function AdminPanel({ socket, onLogout }) {
     fetchLoans();
     fetchSpecialCards();
     fetchCardRequests();
+    fetchInvestments();
 
-    socket.on('game_updated', () => { fetchData(); fetchHistory(); fetchLoans(); });
+    socket.on('game_updated', () => { fetchData(); fetchHistory(); fetchLoans(); fetchInvestments(); });
     socket.on('market_updated', () => { fetchMarket(); fetchHistory(); });
     socket.on('online_users', (ids) => setOnlineUsers(ids));
     socket.on('cards_updated', () => fetchSpecialCards());
     socket.on('card_requests_updated', () => fetchCardRequests());
+    socket.on('investments_updated', () => fetchInvestments());
 
     return () => {
       socket.off('game_updated');
@@ -139,6 +152,7 @@ export default function AdminPanel({ socket, onLogout }) {
       socket.off('online_users');
       socket.off('cards_updated');
       socket.off('card_requests_updated');
+      socket.off('investments_updated');
     };
   }, [socket]);
 
@@ -274,8 +288,11 @@ export default function AdminPanel({ socket, onLogout }) {
 
       {message && <div style={{ background: 'var(--success)', color: 'white', padding: '12px', borderRadius: '8px', marginBottom: '24px', textAlign: 'center', fontWeight: 'bold' }}>{message}</div>}
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '4px' }}>
         <button className={activeTab === 'jogadores' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('jogadores')}>Controle</button>
+        <button className={activeTab === 'investimentos' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('investimentos')}>
+          📈 Investimentos{(investmentsData.requests?.length || 0) > 0 ? ` (${investmentsData.requests.length})` : ''}
+        </button>
         <button className={activeTab === 'emprestimos' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('emprestimos')}>Empréstimos</button>
         <button className={activeTab === 'extrato' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('extrato')}>Extrato Global</button>
         <button className={activeTab === 'mercado' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('mercado')}>Mercado</button>
@@ -562,6 +579,146 @@ export default function AdminPanel({ socket, onLogout }) {
                   ))}
                 </div>
             }
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'investimentos' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Pedidos de compra de companhia */}
+          <div className="glass">
+            <h3>🏢 Pedidos de Compra de Companhia ({investmentsData.requests?.length || 0})</h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '12px' }}>
+              Apenas o Admin pode transferir a compra de uma companhia para um jogador.
+            </p>
+            {(!investmentsData.requests || investmentsData.requests.length === 0) ? (
+              <p style={{ color: 'var(--text-muted)' }}>Nenhum pedido pendente no momento.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {investmentsData.requests.map((r) => (
+                  <div key={r.id} style={{ padding: '12px', border: '1px solid #e2e8f0', borderRadius: '10px', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontWeight: 'bold' }}>{r.emoji} {r.companyName}</div>
+                      <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                        Jogador: <strong>{r.username}</strong> • Preço sugerido: <strong>M$ {Number(r.companyPrice).toLocaleString('pt-BR')}</strong>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        className="btn-primary"
+                        style={{ width: 'auto', padding: '8px 14px', background: '#16a34a' }}
+                        onClick={() => {
+                          socket.emit('transfer_company', {
+                            companyId: r.companyId,
+                            buyerId: r.userId,
+                            price: Number(r.companyPrice),
+                            requestId: r.id,
+                          });
+                          showMessage(`${r.companyName} transferida para ${r.username}!`);
+                        }}
+                      >
+                        <Check size={16} style={{ verticalAlign: 'middle' }} /> Transferir (M$ {Number(r.companyPrice).toLocaleString('pt-BR')})
+                      </button>
+                      <button
+                        className="btn-secondary"
+                        style={{ width: 'auto', padding: '8px 14px', color: 'var(--danger)', background: '#fee2e2' }}
+                        onClick={() => {
+                          socket.emit('deny_company_request', { requestId: r.id });
+                          showMessage('Pedido negado.');
+                        }}
+                      >
+                        <X size={16} style={{ verticalAlign: 'middle' }} /> Negar
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Gestão das 6 Companhias */}
+          <div className="glass">
+            <h3>📈 Companhias da Bolsa (Rodada {investmentsData.round || 0})</h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '14px' }}>
+              Ao clicar em <strong>Avançar Rodada</strong>, os rendimentos são pagos automaticamente e os valores das cotas sobem ou descem conforme a procura.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {(investmentsData.companies || []).map((comp) => {
+                const selectedBuyer = transferBuyer[comp.id] || '';
+                const priceText =
+                  transferPrice[comp.id] !== undefined
+                    ? transferPrice[comp.id]
+                    : Number(comp.companyPrice).toLocaleString('pt-BR');
+                return (
+                  <div key={comp.id} style={{ padding: '14px', border: comp.investigation?.status === 'open' ? '2px solid #dc2626' : '1px solid #e2e8f0', borderRadius: '12px', background: 'white' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{comp.emoji} {comp.name}</div>
+                        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                          Dono: <strong>{comp.ownerName || 'Banco (Livre)'}</strong> • Cotas vendidas: <strong>{comp.totalShares || 0}</strong> ({comp.investors?.length || 0} investidores)
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right', fontSize: '13px' }}>
+                        <div>Cota: <strong>M$ {Number(comp.sharePrice).toLocaleString('pt-BR')}</strong></div>
+                        <div>Mercado: <strong>M$ {Number(comp.marketYield).toLocaleString('pt-BR')}</strong> • Pago: <strong style={{ color: 'var(--success)' }}>M$ {Number(comp.effectiveYield).toLocaleString('pt-BR')}</strong></div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '8px', fontSize: '12px', padding: '8px', background: '#f8fafc', borderRadius: '8px' }}>
+                      <span>🏦 Caixa: <strong>M$ {Number(comp.vaultBalance || 0).toLocaleString('pt-BR')}</strong></span>
+                      <span style={{ color: Number(comp.embezzledTotal) > 0 ? '#dc2626' : 'inherit' }}>
+                        🕵️ Desviado: <strong>M$ {Number(comp.embezzledTotal || 0).toLocaleString('pt-BR')}</strong>
+                      </span>
+                      <span>🚨 Denúncias: <strong>{comp.reportsCount || 0}/{comp.nonOwnerInvestorsCount || 0} ({comp.reportPercent || 0}%)</strong></span>
+                      {comp.investigation?.status === 'open' && (
+                        <span style={{ color: '#dc2626', fontWeight: 'bold' }}>⚖️ INVESTIGAÇÃO ABERTA!</span>
+                      )}
+                    </div>
+
+                    {/* Transferência direta pelo Admin */}
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <select
+                        className="input-field"
+                        style={{ flex: '1 1 150px', marginBottom: 0 }}
+                        value={selectedBuyer}
+                        onChange={(e) => setTransferBuyer((prev) => ({ ...prev, [comp.id]: e.target.value }))}
+                      >
+                        <option value="">Transferir posse para...</option>
+                        {users.filter(u => !u.isBankrupt).map((u) => (
+                          <option key={u.id} value={u.id}>{u.username} (M$ {u.balance.toLocaleString('pt-BR')})</option>
+                        ))}
+                      </select>
+                      <input
+                        className="input-field"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Valor (0 = grátis)"
+                        style={{ width: '150px', marginBottom: 0 }}
+                        value={priceText}
+                        onChange={(e) => setTransferPrice((prev) => ({ ...prev, [comp.id]: formatarNumero(e.target.value) }))}
+                      />
+                      <button
+                        className="btn-primary"
+                        style={{ width: 'auto', padding: '10px 14px', marginBottom: 0 }}
+                        disabled={!selectedBuyer}
+                        onClick={() => {
+                          const valor = desformatarNumero(priceText);
+                          socket.emit('transfer_company', {
+                            companyId: comp.id,
+                            buyerId: Number(selectedBuyer),
+                            price: valor,
+                          });
+                          showMessage(`Posse da ${comp.name} transferida!`);
+                          setTransferBuyer((prev) => ({ ...prev, [comp.id]: '' }));
+                        }}
+                      >
+                        Transferir Posse
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

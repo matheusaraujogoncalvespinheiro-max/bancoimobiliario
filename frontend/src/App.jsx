@@ -105,6 +105,10 @@ function App() {
       pushNotif('success', '🃏 Uso autorizado!', `O Admin autorizou o uso do ${data.cardName}.`);
     });
 
+    socket.on('investment_notice', (data) => {
+      pushNotif('success', '📈 Investimentos', data?.message || 'Atualização na bolsa de investimentos.');
+    });
+
     socket.on('jail_sent', (data) => {
       pushNotif('error', '⛓️ CADEIA!', `${data.by} te prendeu por ${data.rounds} rodadas. Você não pode receber pagamentos enquanto estiver preso.`);
     });
@@ -140,6 +144,7 @@ function App() {
       socket.off('pix_error');
       socket.off('bankrupt');
       socket.off('card_use_approved');
+      socket.off('investment_notice');
       socket.off('jail_sent');
       socket.off('jail_released');
       socket.off('account_removed');

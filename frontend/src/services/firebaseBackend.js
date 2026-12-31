@@ -174,15 +174,146 @@ const DEFAULT_CARDS = [
   },
 ];
 
+const DEFAULT_COMPANIES = [
+  {
+    id: 1,
+    name: 'Companhia de Força e Luz',
+    emoji: '⚡',
+    description: 'Distribuição de energia elétrica para toda a cidade.',
+    baseSharePrice: 100000,
+    sharePrice: 100000,
+    baseYield: 5000,
+    marketYield: 5000,
+    ownerYield: 5000,
+    companyPrice: 1000000,
+    ownerId: null,
+    vaultBalance: 0,
+    embezzledTotal: 0,
+    roundPurchases: 0,
+    roundBuyers: {},
+    trend: 'stable',
+    reports: {},
+    investigation: null,
+  },
+  {
+    id: 2,
+    name: 'Créditos de Carbono',
+    emoji: '🌱',
+    description: 'Mercado verde de compensação ambiental e sustentabilidade.',
+    baseSharePrice: 80000,
+    sharePrice: 80000,
+    baseYield: 4000,
+    marketYield: 4000,
+    ownerYield: 4000,
+    companyPrice: 800000,
+    ownerId: null,
+    vaultBalance: 0,
+    embezzledTotal: 0,
+    roundPurchases: 0,
+    roundBuyers: {},
+    trend: 'stable',
+    reports: {},
+    investigation: null,
+  },
+  {
+    id: 3,
+    name: 'Companhia Petrolífera',
+    emoji: '🛢️',
+    description: 'Exploração, refino e venda de petróleo e derivados.',
+    baseSharePrice: 150000,
+    sharePrice: 150000,
+    baseYield: 7000,
+    marketYield: 7000,
+    ownerYield: 7000,
+    companyPrice: 1500000,
+    ownerId: null,
+    vaultBalance: 0,
+    embezzledTotal: 0,
+    roundPurchases: 0,
+    roundBuyers: {},
+    trend: 'stable',
+    reports: {},
+    investigation: null,
+  },
+  {
+    id: 4,
+    name: 'Companhia de Água e Saneamento',
+    emoji: '💧',
+    description: 'Abastecimento de água tratada e saneamento básico.',
+    baseSharePrice: 100000,
+    sharePrice: 100000,
+    baseYield: 5000,
+    marketYield: 5000,
+    ownerYield: 5000,
+    companyPrice: 1000000,
+    ownerId: null,
+    vaultBalance: 0,
+    embezzledTotal: 0,
+    roundPurchases: 0,
+    roundBuyers: {},
+    trend: 'stable',
+    reports: {},
+    investigation: null,
+  },
+  {
+    id: 5,
+    name: 'Pontocom',
+    emoji: '💻',
+    description: 'Tecnologia, internet e serviços digitais de alto crescimento.',
+    baseSharePrice: 120000,
+    sharePrice: 120000,
+    baseYield: 6000,
+    marketYield: 6000,
+    ownerYield: 6000,
+    companyPrice: 1200000,
+    ownerId: null,
+    vaultBalance: 0,
+    embezzledTotal: 0,
+    roundPurchases: 0,
+    roundBuyers: {},
+    trend: 'stable',
+    reports: {},
+    investigation: null,
+  },
+  {
+    id: 6,
+    name: 'Companhia de Mineração',
+    emoji: '⛏️',
+    description: 'Extração de minérios estratégicos e metais preciosos.',
+    baseSharePrice: 140000,
+    sharePrice: 140000,
+    baseYield: 7000,
+    marketYield: 7000,
+    ownerYield: 7000,
+    companyPrice: 1400000,
+    ownerId: null,
+    vaultBalance: 0,
+    embezzledTotal: 0,
+    roundPurchases: 0,
+    roundBuyers: {},
+    trend: 'stable',
+    reports: {},
+    investigation: null,
+  },
+];
+
+function round1000(val) {
+  return Math.max(1000, Math.round(Number(val) / 1000) * 1000);
+}
+
 function createInitialGame() {
   const now = new Date().toISOString();
   const special_cards = {};
   for (const c of DEFAULT_CARDS) {
     special_cards[String(c.id)] = { ...c };
   }
+  const companies = {};
+  for (const comp of DEFAULT_COMPANIES) {
+    companies[String(comp.id)] = { ...comp, roundBuyers: {}, reports: {} };
+  }
   return {
     state: { id: 1, round: 0, isStarted: 0, feriasTax: 50000 },
-    nextIds: { user: 4, tx: 1, loan: 1, prop: 1, cardReq: 1 },
+    nextIds: { user: 4, tx: 1, loan: 1, prop: 1, cardReq: 1, compReq: 1 },
     users: {
       '1': { id: 1, username: 'admin', password: '1234', role: 'admin', balance: 0, isBankrupt: 0, jailedRounds: 0, createdAt: now },
       '2': { id: 2, username: 'Banco', password: 'sistema', role: 'system', balance: 999999999, isBankrupt: 0, jailedRounds: 0, createdAt: now },
@@ -193,6 +324,9 @@ function createInitialGame() {
     properties: {},
     special_cards,
     card_use_requests: {},
+    companies,
+    investments: {},
+    company_requests: {},
     version: 1,
     resetSeq: 0,
   };
@@ -202,13 +336,16 @@ function normalizeGame(raw) {
   if (!raw || !raw.state) return createInitialGame();
   const g = {
     state: raw.state || { id: 1, round: 0, isStarted: 0, feriasTax: 50000 },
-    nextIds: { user: 4, tx: 1, loan: 1, prop: 1, cardReq: 1, ...(raw.nextIds || {}) },
+    nextIds: { user: 4, tx: 1, loan: 1, prop: 1, cardReq: 1, compReq: 1, ...(raw.nextIds || {}) },
     users: raw.users ? { ...raw.users } : {},
     transactions: raw.transactions ? { ...raw.transactions } : {},
     loans: raw.loans ? { ...raw.loans } : {},
     properties: raw.properties ? { ...raw.properties } : {},
     special_cards: raw.special_cards ? { ...raw.special_cards } : {},
     card_use_requests: raw.card_use_requests ? { ...raw.card_use_requests } : {},
+    companies: raw.companies ? { ...raw.companies } : {},
+    investments: raw.investments ? { ...raw.investments } : {},
+    company_requests: raw.company_requests ? { ...raw.company_requests } : {},
     version: Number(raw.version || 1),
     resetSeq: Number(raw.resetSeq || 0),
   };
@@ -230,6 +367,18 @@ function normalizeGame(raw) {
   for (const def of DEFAULT_CARDS) {
     if (!existingEffects.has(def.effect)) {
       g.special_cards[String(def.id)] = { ...def };
+    }
+  }
+
+  // Garante todas as 6 companhias de investimento
+  for (const def of DEFAULT_COMPANIES) {
+    if (!g.companies[String(def.id)]) {
+      g.companies[String(def.id)] = { ...def, roundBuyers: {}, reports: {} };
+    } else {
+      const c = g.companies[String(def.id)];
+      if (!c.roundBuyers) c.roundBuyers = {};
+      if (!c.reports) c.reports = {};
+      if (c.ownerYield === undefined) c.ownerYield = c.marketYield;
     }
   }
   return g;
@@ -678,6 +827,67 @@ export async function apiFetch(path, options = {}) {
     return makeResponse(rows, 200);
   }
 
+  if (pathname === '/api/investments') {
+    const g = await readGame();
+    const currentRound = Number(g.state?.round || 0);
+    const allPositions = listOf(g.investments).filter((p) => Number(p.shares) > 0);
+    const companies = listOf(g.companies)
+      .sort((a, b) => Number(a.id) - Number(b.id))
+      .map((c) => {
+        const investors = allPositions
+          .filter((p) => Number(p.companyId) === Number(c.id))
+          .map((p) => {
+            const u = findUser(g, p.userId);
+            const effYield = c.ownerId ? Number(c.ownerYield) : Number(c.marketYield);
+            const roundsSince = currentRound - Number(p.lastWithdrawRound ?? 0);
+            return {
+              ...p,
+              username: u?.username || 'Desconhecido',
+              expectedReturnPerRound: Number(p.shares) * effYield,
+              roundsUntilWithdraw: Math.max(0, 3 - roundsSince),
+            };
+          });
+        const totalShares = investors.reduce((acc, i) => acc + Number(i.shares), 0);
+        const nonOwnerInvestors = investors.filter((i) => Number(i.userId) !== Number(c.ownerId));
+        const reportIds = Object.keys(c.reports || {}).filter((uid) =>
+          nonOwnerInvestors.some((i) => String(i.userId) === String(uid))
+        );
+        const reportPercent =
+          nonOwnerInvestors.length > 0 ? Math.round((reportIds.length / nonOwnerInvestors.length) * 100) : 0;
+        const effectiveYield = c.ownerId ? Number(c.ownerYield) : Number(c.marketYield);
+        const ownerSkimPerShare = c.ownerId ? Math.max(0, Number(c.marketYield) - Number(c.ownerYield)) : 0;
+        return {
+          ...c,
+          ownerName: c.ownerId ? findUser(g, c.ownerId)?.username || null : null,
+          effectiveYield,
+          ownerSkimPerShare,
+          ownerSkimPerRound: ownerSkimPerShare * totalShares,
+          totalShares,
+          investors,
+          reportIds,
+          reportsCount: reportIds.length,
+          nonOwnerInvestorsCount: nonOwnerInvestors.length,
+          reportPercent,
+        };
+      });
+
+    const requests = listOf(g.company_requests)
+      .filter((r) => r.status === 'pending')
+      .map((r) => {
+        const comp = g.companies[String(r.companyId)] || {};
+        return {
+          ...r,
+          username: findUser(g, r.userId)?.username || 'Desconhecido',
+          companyName: comp.name || 'Companhia',
+          emoji: comp.emoji || '🏢',
+          companyPrice: comp.companyPrice || 0,
+        };
+      })
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+
+    return makeResponse({ round: currentRound, companies, requests }, 200);
+  }
+
   return makeResponse({ error: 'Rota não encontrada' }, 404);
 }
 
@@ -727,6 +937,7 @@ export function createRealtimeSocket() {
         fire('market_updated');
         fire('cards_updated');
         fire('card_requests_updated');
+        fire('investments_updated');
       }
       firstGameSnapshot = false;
     });
@@ -800,6 +1011,9 @@ export function createRealtimeSocket() {
         g.properties = {};
         g.special_cards = fresh.special_cards;
         g.card_use_requests = {};
+        g.companies = fresh.companies;
+        g.investments = {};
+        g.company_requests = {};
         g.resetSeq = (g.resetSeq || 0) + 1;
         return null;
       });
@@ -837,6 +1051,25 @@ export function createRealtimeSocket() {
           if (r && (Number(r.userId) === userId || Number(r.receiverId) === userId)) {
             delete g.card_use_requests[k];
           }
+        }
+        // Investimentos e companhias do jogador removido
+        for (const comp of listOf(g.companies)) {
+          if (Number(comp.ownerId) === userId) {
+            comp.ownerId = null;
+            comp.ownerYield = comp.marketYield;
+            comp.embezzledTotal = 0;
+            comp.reports = {};
+            comp.investigation = null;
+          }
+          if (comp.reports && comp.reports[String(userId)]) {
+            delete comp.reports[String(userId)];
+          }
+        }
+        for (const [k, inv] of Object.entries(g.investments)) {
+          if (inv && Number(inv.userId) === userId) delete g.investments[k];
+        }
+        for (const [k, req] of Object.entries(g.company_requests)) {
+          if (req && Number(req.userId) === userId) delete g.company_requests[k];
         }
         ctx.pushEvent(userId, 'account_removed', { username: user.username });
         delete g.users[String(userId)];
@@ -885,6 +1118,82 @@ export function createRealtimeSocket() {
             delete g.loans[k];
           }
         }
+
+        // --- INVESTIMENTOS: paga rendimentos da rodada e ajusta cota/retorno pela demanda ---
+        const banco = findByUsername(g, 'Banco');
+        const allPositions = listOf(g.investments).filter((p) => Number(p.shares) > 0);
+
+        for (const comp of listOf(g.companies)) {
+          const compPositions = allPositions.filter((p) => Number(p.companyId) === Number(comp.id));
+          const marketYield = Number(comp.marketYield || comp.baseYield);
+          const effectiveYield = comp.ownerId ? Math.min(Number(comp.ownerYield ?? marketYield), marketYield) : marketYield;
+          const ownerSkimPerShare = comp.ownerId ? Math.max(0, marketYield - effectiveYield) : 0;
+
+          let totalSkim = 0;
+          for (const pos of compPositions) {
+            const invUser = findUser(g, pos.userId);
+            if (!invUser || invUser.isBankrupt || Number(invUser.jailedRounds) > 0) continue;
+            const payout = Number(pos.shares) * effectiveYield;
+            if (payout > 0) {
+              invUser.balance += payout;
+              if (banco) banco.balance -= payout;
+              addTransaction(g, banco?.id, invUser.id, payout);
+              ctx.pushEvent(invUser.id, 'pix_received', {
+                from: `${comp.emoji} ${comp.name} (rendimento de ${pos.shares} cota${pos.shares > 1 ? 's' : ''})`,
+                amount: payout,
+                newBalance: invUser.balance,
+              });
+            }
+            if (ownerSkimPerShare > 0) {
+              totalSkim += Number(pos.shares) * ownerSkimPerShare;
+            }
+          }
+
+          // Diferença retida pelo dono ao baixar a rentabilidade vai pro bolso dele
+          if (comp.ownerId && totalSkim > 0) {
+            const owner = findUser(g, comp.ownerId);
+            if (owner && !owner.isBankrupt && Number(owner.jailedRounds) <= 0) {
+              owner.balance += totalSkim;
+              if (banco) banco.balance -= totalSkim;
+              addTransaction(g, banco?.id, owner.id, totalSkim);
+              ctx.pushEvent(owner.id, 'pix_received', {
+                from: `${comp.emoji} ${comp.name} (margem retida da rentabilidade)`,
+                amount: totalSkim,
+                newBalance: owner.balance,
+              });
+            }
+          }
+
+          // Ajuste proporcional de preço da cota e rentabilidade para a PRÓXIMA rodada
+          const purchases = Number(comp.roundPurchases || 0);
+          const uniqueBuyers = Object.keys(comp.roundBuyers || {}).length;
+          const minPrice = round1000(comp.baseSharePrice * 0.5);
+          const maxPrice = round1000(comp.baseSharePrice * 2.2);
+          const minYield = round1000(comp.baseYield * 0.4);
+          const maxYield = round1000(comp.baseYield * 2.2);
+
+          if (purchases > 0) {
+            // Quanto mais compradores e cotas na rodada, mais sobe (entre +10% e +25%)
+            const factor = Math.min(0.25, 0.08 + uniqueBuyers * 0.05 + purchases * 0.02);
+            comp.sharePrice = Math.min(maxPrice, round1000(comp.sharePrice * (1 + factor)));
+            comp.marketYield = Math.min(maxYield, round1000(comp.marketYield * (1 + factor)));
+            comp.trend = 'up';
+          } else {
+            // Ninguém comprou nessa rodada: cota e retorno caem -10%
+            comp.sharePrice = Math.max(minPrice, round1000(comp.sharePrice * 0.9));
+            comp.marketYield = Math.max(minYield, round1000(comp.marketYield * 0.9));
+            comp.trend = 'down';
+          }
+
+          if (!comp.ownerId) {
+            comp.ownerYield = comp.marketYield;
+          } else {
+            comp.ownerYield = Math.min(Number(comp.ownerYield ?? comp.marketYield), comp.marketYield);
+          }
+          comp.roundPurchases = 0;
+          comp.roundBuyers = {};
+        }
+
         return null;
       });
       return;
@@ -1261,6 +1570,385 @@ export function createRealtimeSocket() {
         }
         return null;
       });
+      return;
+    }
+
+    // --- INVESTIMENTOS ---
+
+    // Jogador compra cotas de uma companhia
+    if (event === 'buy_shares') {
+      const { userId, companyId, quantity } = payload;
+      const qty = Math.floor(Number(quantity) || 0);
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        if (qty <= 0) return 'Informe uma quantidade válida de cotas (mínimo 1).';
+        const user = findUser(g, userId);
+        if (!user) return 'Usuário não encontrado.';
+        if (user.isBankrupt) return 'Você faliu e não pode investir.';
+        const comp = g.companies[String(companyId)];
+        if (!comp) return 'Companhia não encontrada.';
+        const cost = qty * Number(comp.sharePrice);
+        if (user.balance < cost) {
+          return `Saldo insuficiente. ${qty} cota(s) de ${comp.name} custam M$ ${cost.toLocaleString('pt-BR')}.`;
+        }
+        user.balance -= cost;
+        comp.vaultBalance = Number(comp.vaultBalance || 0) + cost;
+        comp.roundPurchases = Number(comp.roundPurchases || 0) + qty;
+        if (!comp.roundBuyers) comp.roundBuyers = {};
+        comp.roundBuyers[String(user.id)] = true;
+
+        const key = `${comp.id}_${user.id}`;
+        const currentRound = Number(g.state?.round || 0);
+        const existing = g.investments[key];
+        if (existing) {
+          existing.shares = Number(existing.shares) + qty;
+          existing.totalInvested = Number(existing.totalInvested) + cost;
+        } else {
+          g.investments[key] = {
+            companyId: comp.id,
+            userId: user.id,
+            shares: qty,
+            totalInvested: cost,
+            lastWithdrawRound: currentRound,
+          };
+        }
+
+        const banco = findByUsername(g, 'Banco');
+        addTransaction(g, user.id, banco?.id, cost);
+        ctx.setLocalResult({
+          amount: cost,
+          newBalance: user.balance,
+          to: `${qty} cota(s) - ${comp.name}`,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('pix_success', localResult);
+      return;
+    }
+
+    // Investidor saca/resgata suas cotas (a cada 3 rodadas)
+    if (event === 'withdraw_shares') {
+      const { userId, companyId, quantity } = payload;
+      const qty = Math.floor(Number(quantity) || 0);
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        if (qty <= 0) return 'Informe quantas cotas deseja resgatar.';
+        const user = findUser(g, userId);
+        if (!user) return 'Usuário não encontrado.';
+        const comp = g.companies[String(companyId)];
+        if (!comp) return 'Companhia não encontrada.';
+        const key = `${comp.id}_${user.id}`;
+        const pos = g.investments[key];
+        if (!pos || Number(pos.shares) < qty) return 'Você não possui essa quantidade de cotas.';
+
+        const currentRound = Number(g.state?.round || 0);
+        const roundsPassed = currentRound - Number(pos.lastWithdrawRound ?? 0);
+        if (roundsPassed < 3) {
+          const faltam = 3 - roundsPassed;
+          return `Você só pode sacar a cada 3 rodadas. Faltam ${faltam} rodada${faltam > 1 ? 's' : ''}.`;
+        }
+
+        const refund =
+          qty === Number(pos.shares)
+            ? Number(pos.totalInvested)
+            : Math.min(Number(pos.totalInvested), round1000((Number(pos.totalInvested) / Number(pos.shares)) * qty));
+
+        if (Number(comp.vaultBalance || 0) < refund) {
+          return `🚫 Caixa da ${comp.name} sem fundos! O dono sacou o dinheiro investido (crime). Denuncie a companhia para abrir investigação!`;
+        }
+
+        comp.vaultBalance = Number(comp.vaultBalance) - refund;
+        user.balance += refund;
+        pos.shares = Number(pos.shares) - qty;
+        pos.totalInvested = Math.max(0, Number(pos.totalInvested) - refund);
+        pos.lastWithdrawRound = currentRound;
+        if (pos.shares <= 0) {
+          delete g.investments[key];
+          if (comp.reports && comp.reports[String(user.id)]) {
+            delete comp.reports[String(user.id)];
+          }
+        }
+
+        const banco = findByUsername(g, 'Banco');
+        addTransaction(g, banco?.id, user.id, refund);
+        ctx.setLocalResult({
+          from: `Resgate ${qty} cota(s) - ${comp.name}`,
+          amount: refund,
+          newBalance: user.balance,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('pix_received', localResult);
+      return;
+    }
+
+    // Jogador solicita compra da companhia (somente o Admin transfere)
+    if (event === 'request_buy_company') {
+      const { userId, companyId } = payload;
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        const user = findUser(g, userId);
+        const comp = g.companies[String(companyId)];
+        if (!user || !comp) return 'Usuário ou companhia não encontrada.';
+        if (user.isBankrupt) return 'Você faliu e não pode comprar companhias.';
+        if (comp.ownerId) return `${comp.name} já pertence a ${findUser(g, comp.ownerId)?.username || 'outro jogador'}.`;
+        const already = listOf(g.company_requests).find(
+          (r) => Number(r.companyId) === Number(comp.id) && Number(r.userId) === Number(user.id) && r.status === 'pending'
+        );
+        if (already) return 'Você já enviou um pedido de compra para esta companhia. Aguarde o Admin.';
+        const id = g.nextIds.compReq++;
+        g.company_requests[String(id)] = {
+          id,
+          companyId: comp.id,
+          userId: user.id,
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        };
+        ctx.setLocalResult({ message: `Pedido de compra da ${comp.name} enviado ao Admin!` });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('investment_notice', localResult);
+      return;
+    }
+
+    // Admin transfere a compra da companhia para um jogador
+    if (event === 'transfer_company') {
+      const { companyId, buyerId, price, requestId } = payload;
+      const { error } = await mutateGame((g, ctx) => {
+        const comp = g.companies[String(companyId)];
+        const buyer = findUser(g, buyerId);
+        if (!comp || !buyer || buyer.role !== 'player') return 'Companhia ou jogador inválido.';
+        if (buyer.isBankrupt) return 'Esse jogador faliu.';
+        const charge = Math.max(0, Number(price) || 0);
+        if (charge > 0) {
+          if (buyer.balance < charge) {
+            return `${buyer.username} não tem saldo suficiente (precisa de M$ ${charge.toLocaleString('pt-BR')}).`;
+          }
+          const prevOwner = comp.ownerId ? findUser(g, comp.ownerId) : findByUsername(g, 'Banco');
+          buyer.balance -= charge;
+          if (prevOwner) prevOwner.balance += charge;
+          addTransaction(g, buyer.id, prevOwner?.id, charge);
+          ctx.pushEvent(buyer.id, 'pix_success', {
+            amount: charge,
+            newBalance: buyer.balance,
+            to: `Compra da ${comp.name}`,
+          });
+        }
+        comp.ownerId = buyer.id;
+        comp.ownerYield = Number(comp.marketYield || comp.baseYield);
+        comp.embezzledTotal = 0;
+        comp.reports = {};
+        comp.investigation = null;
+
+        // Fecha pedidos pendentes dessa companhia
+        for (const r of listOf(g.company_requests)) {
+          if (Number(r.companyId) === Number(comp.id) && r.status === 'pending') {
+            r.status = Number(r.id) === Number(requestId) || Number(r.userId) === Number(buyer.id) ? 'approved' : 'denied';
+          }
+        }
+        ctx.pushEvent(buyer.id, 'investment_notice', {
+          message: `🏢 Parabéns! O Admin transferiu a ${comp.emoji} ${comp.name} para você! Agora você administra a rentabilidade.`,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      return;
+    }
+
+    // Admin nega pedido de compra de companhia
+    if (event === 'deny_company_request') {
+      const { requestId } = payload;
+      await mutateGame((g, ctx) => {
+        const req = g.company_requests[String(requestId)];
+        if (!req || req.status !== 'pending') return null;
+        req.status = 'denied';
+        const comp = g.companies[String(req.companyId)];
+        ctx.pushEvent(req.userId, 'pix_error', `O Admin negou seu pedido de compra da ${comp?.name || 'companhia'}.`);
+        return null;
+      });
+      return;
+    }
+
+    // Dono ajusta a rentabilidade paga aos investidores (a diferença vai pro bolso dele na rodada)
+    if (event === 'set_company_yield') {
+      const { userId, companyId, newYield } = payload;
+      const val = Number(newYield);
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        const comp = g.companies[String(companyId)];
+        if (!comp) return 'Companhia não encontrada.';
+        if (Number(comp.ownerId) !== Number(userId)) return 'Apenas o dono da companhia pode alterar a rentabilidade.';
+        if (isNaN(val) || val < 0) return 'Rentabilidade inválida.';
+        if (val % 1000 !== 0) return 'A rentabilidade deve ser múltipla de 1.000.';
+        if (val > Number(comp.marketYield)) {
+          return `A rentabilidade máxima atual de mercado é M$ ${Number(comp.marketYield).toLocaleString('pt-BR')} por cota.`;
+        }
+        comp.ownerYield = val;
+        const skim = Number(comp.marketYield) - val;
+        ctx.setLocalResult({
+          message:
+            skim > 0
+              ? `Rentabilidade da ${comp.name} ajustada para M$ ${val.toLocaleString('pt-BR')}/cota. Você embolsa M$ ${skim.toLocaleString('pt-BR')} por cota a cada rodada!`
+              : `Rentabilidade da ${comp.name} ajustada para M$ ${val.toLocaleString('pt-BR')}/cota (100% repassado).`,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('investment_notice', localResult);
+      return;
+    }
+
+    // Dono saca dinheiro investido do caixa da companhia (CRIME!)
+    if (event === 'embezzle_company') {
+      const { userId, companyId, amount } = payload;
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        const comp = g.companies[String(companyId)];
+        const owner = findUser(g, userId);
+        if (!comp || !owner) return 'Companhia ou dono não encontrado.';
+        if (Number(comp.ownerId) !== Number(userId)) return 'Apenas o dono pode acessar o caixa da companhia.';
+        const vault = Number(comp.vaultBalance || 0);
+        if (vault <= 0) return 'O caixa da companhia está vazio.';
+        const take = amount ? Math.min(vault, Number(amount)) : vault;
+        if (take <= 0 || take % 1000 !== 0) return 'Informe um valor múltiplo de 1.000.';
+
+        comp.vaultBalance = vault - take;
+        comp.embezzledTotal = Number(comp.embezzledTotal || 0) + take;
+        owner.balance += take;
+        const banco = findByUsername(g, 'Banco');
+        addTransaction(g, banco?.id, owner.id, take);
+        ctx.setLocalResult({
+          from: `⚠️ Saque ilegal do caixa (${comp.name})`,
+          amount: take,
+          newBalance: owner.balance,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('pix_received', localResult);
+      return;
+    }
+
+    // Investidor denuncia a companhia (70% dos investidores abre investigação!)
+    if (event === 'report_company') {
+      const { userId, companyId } = payload;
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        const comp = g.companies[String(companyId)];
+        const user = findUser(g, userId);
+        if (!comp || !user) return 'Companhia ou jogador não encontrado.';
+        if (!comp.ownerId) return 'Esta companhia não tem dono privado para denunciar.';
+        if (Number(comp.ownerId) === Number(userId)) return 'Você não pode denunciar a própria companhia.';
+        if (comp.investigation && comp.investigation.status === 'open') {
+          return 'Já existe uma investigação aberta contra esta companhia!';
+        }
+        const pos = g.investments[`${comp.id}_${user.id}`];
+        if (!pos || Number(pos.shares) <= 0) return 'Apenas investidores com cotas nesta companhia podem denunciar.';
+
+        if (!comp.reports) comp.reports = {};
+        if (comp.reports[String(user.id)]) return 'Você já denunciou esta companhia.';
+        comp.reports[String(user.id)] = true;
+
+        const nonOwnerInvestors = listOf(g.investments).filter(
+          (p) => Number(p.companyId) === Number(comp.id) && Number(p.shares) > 0 && Number(p.userId) !== Number(comp.ownerId)
+        );
+        const reportedCount = nonOwnerInvestors.filter((p) => comp.reports[String(p.userId)]).length;
+        const totalInvestors = nonOwnerInvestors.length;
+        const percent = totalInvestors > 0 ? (reportedCount / totalInvestors) * 100 : 0;
+
+        if (percent >= 70) {
+          const stolen = Number(comp.embezzledTotal || 0);
+          const owner = findUser(g, comp.ownerId);
+          if (stolen > 0) {
+            comp.investigation = {
+              status: 'open',
+              stolenAmount: stolen,
+              reportedCount,
+              totalInvestors,
+              openedAtRound: Number(g.state?.round || 0),
+            };
+            ctx.pushEvent(comp.ownerId, 'investment_notice', {
+              message: `🚨 INVESTIGAÇÃO ABERTA! ${Math.round(percent)}% dos investidores denunciaram a ${comp.name} e você foi descoberto! Valor desviado: M$ ${stolen.toLocaleString('pt-BR')}. Pague 50% (+25% multa) ou 100% (+5% multa).`,
+            });
+            for (const inv of nonOwnerInvestors) {
+              ctx.pushEvent(inv.userId, 'investment_notice', {
+                message: `⚖️ INVESTIGAÇÃO CONCLUÍDA! ${owner?.username || 'O dono'} desviou M$ ${stolen.toLocaleString('pt-BR')} da ${comp.name} e foi intimado a devolver com multa!`,
+              });
+            }
+            ctx.setLocalResult({
+              message: `⚖️ 70%+ alcançado! Investigação descobriu desvio de M$ ${stolen.toLocaleString('pt-BR')} por ${owner?.username}!`,
+            });
+          } else {
+            comp.reports = {};
+            for (const inv of nonOwnerInvestors) {
+              ctx.pushEvent(inv.userId, 'investment_notice', {
+                message: `✅ Investigação na ${comp.name} encerrada: nenhum desvio de caixa foi encontrado.`,
+              });
+            }
+            ctx.setLocalResult({
+              message: `✅ Investigação aberta (70%+), mas o caixa da ${comp.name} está limpo!`,
+            });
+          }
+        } else {
+          ctx.setLocalResult({
+            message: `🚨 Denúncia registrada na ${comp.name}! (${reportedCount}/${totalInvestors} = ${Math.round(percent)}% — precisa de 70%).`,
+          });
+        }
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('investment_notice', localResult);
+      return;
+    }
+
+    // Dono paga a dívida da investigação: 'half' (50% + multa 25%) ou 'full' (100% + multa 5%)
+    if (event === 'pay_investigation_fine') {
+      const { userId, companyId, mode } = payload;
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        const comp = g.companies[String(companyId)];
+        const owner = findUser(g, userId);
+        if (!comp || !owner) return 'Companhia ou dono não encontrado.';
+        if (Number(comp.ownerId) !== Number(userId)) return 'Apenas o dono investigado pode pagar a multa.';
+        if (!comp.investigation || comp.investigation.status !== 'open') return 'Não há investigação aberta.';
+
+        const stolen = Number(comp.investigation.stolenAmount || comp.embezzledTotal || 0);
+        const returnAmount = mode === 'full' ? stolen : round1000(stolen * 0.5);
+        const fineAmount = mode === 'full' ? round1000(stolen * 0.05) : round1000(stolen * 0.25);
+        const totalCost = returnAmount + fineAmount;
+
+        owner.balance -= totalCost;
+        comp.vaultBalance = Number(comp.vaultBalance || 0) + returnAmount;
+        const ferias = findByUsername(g, 'Férias');
+        if (ferias) ferias.balance += fineAmount;
+        addTransaction(g, owner.id, ferias?.id, totalCost);
+
+        comp.embezzledTotal = 0;
+        comp.reports = {};
+        comp.investigation = {
+          ...comp.investigation,
+          status: 'settled',
+          mode,
+          amountReturned: returnAmount,
+          finePaid: fineAmount,
+        };
+
+        if (checkBankruptcy(owner)) ctx.pushEvent(owner.id, 'bankrupt', null);
+
+        const investors = listOf(g.investments).filter(
+          (p) => Number(p.companyId) === Number(comp.id) && Number(p.shares) > 0 && Number(p.userId) !== Number(owner.id)
+        );
+        for (const inv of investors) {
+          ctx.pushEvent(inv.userId, 'investment_notice', {
+            message: `💰 ${owner.username} quitou a investigação da ${comp.name}! Devolveu M$ ${returnAmount.toLocaleString('pt-BR')} ao caixa + multa de M$ ${fineAmount.toLocaleString('pt-BR')}.`,
+          });
+        }
+
+        ctx.setLocalResult({
+          amount: totalCost,
+          newBalance: owner.balance,
+          to: `Acordo Judicial (${comp.name}: devolveu M$ ${returnAmount.toLocaleString('pt-BR')} + multa M$ ${fineAmount.toLocaleString('pt-BR')})`,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('pix_success', localResult);
       return;
     }
   };

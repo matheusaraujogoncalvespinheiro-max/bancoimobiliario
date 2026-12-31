@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { LogOut, Send, PiggyBank, Landmark, ScrollText, HandCoins, Clock, Tag, ShoppingCart, Home, CreditCard } from 'lucide-react';
 import { syncGameSnapshot, syncTransaction, syncMarket, syncLoans } from '../services/firebase';
 import { apiFetch } from '../services/firebaseBackend';
+import InvestmentsPanel from './InvestmentsPanel';
 
 function formatarNumero(valor) {
   const num = String(valor).replace(/\D/g, '');
@@ -43,6 +44,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
   const [loans, setLoans] = useState([]);
   const [specialCards, setSpecialCards] = useState([]);
   const [myCardRequests, setMyCardRequests] = useState([]);
+  const [investmentsData, setInvestmentsData] = useState({ round: 0, companies: [], requests: [] });
   const [activeCardId, setActiveCardId] = useState(() => Number(localStorage.getItem(`activeCard_${user.id}`)) || null);
 
   // Transferência
@@ -161,14 +163,23 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
     } catch(e) {}
   };
 
+  const fetchInvestments = async () => {
+    try {
+      const res = await apiFetch('/api/investments');
+      const data = await res.json();
+      if (data && Array.isArray(data.companies)) setInvestmentsData(data);
+    } catch(e) {}
+  };
+
   useEffect(() => {
-    fetchData(); fetchHistory(); fetchMarket(); fetchLoans(); fetchSpecialCards(); fetchMyCardRequests();
-    socket.on('game_updated', () => { fetchData(); fetchHistory(); fetchLoans(); });
+    fetchData(); fetchHistory(); fetchMarket(); fetchLoans(); fetchSpecialCards(); fetchMyCardRequests(); fetchInvestments();
+    socket.on('game_updated', () => { fetchData(); fetchHistory(); fetchLoans(); fetchInvestments(); });
     socket.on('market_updated', () => fetchMarket());
     socket.on('ferias_updated', (data) => { setFeriasBalance(data.balance ?? 0); });
     socket.on('online_users', (ids) => setOnlineUsers(ids));
     socket.on('cards_updated', () => fetchSpecialCards());
     socket.on('card_requests_updated', () => fetchMyCardRequests());
+    socket.on('investments_updated', () => fetchInvestments());
     return () => {
       socket.off('game_updated');
       socket.off('market_updated');
@@ -176,6 +187,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
       socket.off('online_users');
       socket.off('cards_updated');
       socket.off('card_requests_updated');
+      socket.off('investments_updated');
     };
   }, [socket]);
 
@@ -357,6 +369,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
   const tabs = [
     ['home', '💳 Pix'],
     ['casas', '🏠 Comprar Casa'],
+    ['investimentos', '📈 Investimentos'],
     ['bandeiras', '💎 Cartões'],
     ['extrato', '📄 Extrato'],
     ['emprestimo', '💰 Empréstimos'],
@@ -512,6 +525,11 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
           >{label}</button>
         ))}
       </div>
+
+      {/* ====== ABA INVESTIMENTOS ====== */}
+      {activeTab === 'investimentos' && (
+        <InvestmentsPanel user={user} socket={socket} investmentsData={investmentsData} />
+      )}
 
       {/* ====== ABA PIX ====== */}
       {activeTab === 'home' && (
