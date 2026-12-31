@@ -1320,6 +1320,65 @@ export function createRealtimeSocket() {
       return;
     }
 
+    // Comprar Casa: 20% vai para as Férias e 80% vai para o Banco
+    if (event === 'buy_house') {
+      const { userId, amount } = payload;
+      const val = Number(amount);
+      const { error, localResult } = await mutateGame((g, ctx) => {
+        if (!val || val <= 0 || val % 1000 !== 0) {
+          return 'O valor da casa deve ser múltiplo de 1.000!';
+        }
+        const user = findUser(g, userId);
+        if (!user) return 'Usuário não encontrado.';
+        if (user.isBankrupt) return 'Você faliu e está fora do jogo.';
+        if (user.balance <= 0) return 'Seu saldo está zerado. Você não pode comprar casas.';
+        if (user.balance - val < -1500000) return 'Limite de saldo negativo excedido (-1.500.000).';
+
+        const banco = findByUsername(g, 'Banco');
+        const ferias = findByUsername(g, 'Férias');
+        const feriasShare = Math.round((val * 0.2) / 1000) * 1000;
+        const bancoShare = val - feriasShare;
+
+        user.balance -= val;
+        if (banco && bancoShare > 0) {
+          banco.balance += bancoShare;
+          addTransaction(g, user.id, banco.id, bancoShare);
+        }
+        if (ferias && feriasShare > 0) {
+          ferias.balance += feriasShare;
+          addTransaction(g, user.id, ferias.id, feriasShare);
+        }
+
+        // KING CURRY CARD: +10% sobre a compra
+        const curry = listOf(g.special_cards).find((c) => c.effect === 'curry' && c.ownerId);
+        if (curry) {
+          const curryOwner = findUser(g, curry.ownerId);
+          if (curryOwner) {
+            const curryBonus = Math.ceil((val * 0.1) / 1000) * 1000;
+            if (banco) banco.balance -= curryBonus;
+            curryOwner.balance += curryBonus;
+            ctx.pushEvent(curryOwner.id, 'pix_received', {
+              from: 'KING CURRY CARD (+10% compra de casa)',
+              amount: curryBonus,
+              newBalance: curryOwner.balance,
+            });
+          }
+        }
+
+        if (checkBankruptcy(user)) ctx.pushEvent(user.id, 'bankrupt', null);
+
+        ctx.setLocalResult({
+          amount: val,
+          newBalance: user.balance,
+          to: `Casa (Banco M$ ${bancoShare.toLocaleString('pt-BR')} + Férias M$ ${feriasShare.toLocaleString('pt-BR')})`,
+        });
+        return null;
+      });
+      if (error) fire('pix_error', error);
+      else if (localResult) fire('pix_success', localResult);
+      return;
+    }
+
     if (event === 'refund_transaction') {
       const txId = Number(payload);
       await mutateGame((g, ctx) => {

@@ -50,6 +50,8 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
   // Transferência
   const [selectedReceiver, setSelectedReceiver] = useState(null);
   const [amountDisplay, setAmountDisplay] = useState('');
+  const [houseAmountDisplay, setHouseAmountDisplay] = useState('');
+  const [imovelAmountDisplay, setImovelAmountDisplay] = useState('');
   const [confirmModal, setConfirmModal] = useState(false);
 
   // Compra de imóvel
@@ -248,6 +250,32 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
     setSelectedReceiver(null);
   };
 
+  const handleBuyHouse = () => {
+    const val = desformatarNumero(houseAmountDisplay);
+    if (val <= 0) return;
+    if (val % 1000 !== 0) return alert('O valor da casa deve ser múltiplo de 1.000!');
+    const feriasShare = Math.round((val * 0.2) / 1000) * 1000;
+    const bancoShare = val - feriasShare;
+    if (
+      !confirm(
+        `Confirmar compra de Casa de M$ ${val.toLocaleString('pt-BR')}?\n\n🏦 Banco (80%): M$ ${bancoShare.toLocaleString('pt-BR')}\n🏖️ Férias (20%): M$ ${feriasShare.toLocaleString('pt-BR')}`
+      )
+    ) {
+      return;
+    }
+    socket.emit('buy_house', { userId: uid, amount: val });
+    setHouseAmountDisplay('');
+  };
+
+  const handleBuyImovel = () => {
+    const val = desformatarNumero(imovelAmountDisplay);
+    if (val <= 0 || !bancoUser) return;
+    if (val % 1000 !== 0) return alert('O valor do imóvel deve ser múltiplo de 1.000!');
+    if (!confirm(`Confirmar compra de Imóvel de M$ ${val.toLocaleString('pt-BR')} (100% para o Banco)?`)) return;
+    socket.emit('pix', { senderId: uid, receiverId: bancoUser.id, amount: val });
+    setImovelAmountDisplay('');
+  };
+
   const handleTakeLoan = (e) => {
     e.preventDefault();
     const max = Math.max(0, user.balance * 0.5);
@@ -369,6 +397,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
   const tabs = [
     ['home', '💳 Pix'],
     ['casas', '🏠 Comprar Casa'],
+    ['imovel', '🏢 Comprar Imóvel'],
     ['investimentos', '📈 Investimentos'],
     ['bandeiras', '💎 Cartões'],
     ['extrato', '📄 Extrato'],
@@ -509,8 +538,8 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
       >
         <Home size={24} color="#4f46e5" />
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#3730a3' }}>Comprar Casa / Propriedade</div>
-          <div style={{ fontSize: '12px', color: '#4f46e5' }}>Toque aqui e pague direto pro Banco com Pix</div>
+          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#3730a3' }}>Comprar Casa (20% vai pras Férias)</div>
+          <div style={{ fontSize: '12px', color: '#4f46e5' }}>80% vai para o Banco e 20% acumula no pote das Férias</div>
         </div>
         <span style={{ color: '#4f46e5', fontWeight: 'bold', fontSize: '18px' }}>›</span>
       </div>
@@ -531,17 +560,17 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
         <InvestmentsPanel user={user} socket={socket} investmentsData={investmentsData} />
       )}
 
-      {/* ====== ABA PIX ====== */}
+      {/* ====== ABA PIX (SOMENTE ENTRE JOGADORES) ====== */}
       {activeTab === 'home' && (
         <div className="glass">
-          <h3 style={{ marginBottom: '16px' }}>Selecione quem vai receber</h3>
+          <h3 style={{ marginBottom: '16px' }}>Pix entre Jogadores</h3>
 
           {playerReceivers.length === 0 && (
             <p style={{ color: 'var(--text-muted)' }}>Nenhum outro jogador criado ainda.</p>
           )}
 
           <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginBottom: '12px' }}>
-            Toque em um círculo para escolher quem vai receber o Pix.
+            Toque em um jogador para fazer Pix. (Para comprar casa ou imóvel, use as abas próprias acima.)
           </p>
 
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
@@ -558,36 +587,12 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
                 }}
               >{Number(u.jailedRounds) > 0 ? '⛓️' : '👤'}<br/>{u.username}</div>
             ))}
-            {feriasUser && (
-              <div onClick={() => { setSelectedReceiver(feriasUser); setAmountDisplay(''); }}
-                style={{
-                  width: '76px', height: '76px', borderRadius: '50%',
-                  background: selectedReceiver?.id === feriasUser.id ? '#d97706' : '#fef3c7',
-                  color: selectedReceiver?.id === feriasUser.id ? 'white' : '#92400e',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexDirection: 'column', cursor: 'pointer', textAlign: 'center',
-                  transition: '0.2s', fontSize: '11px', fontWeight: 'bold', padding: '4px'
-                }}
-              >🏖️<br/>Imposto</div>
-            )}
-            {bancoUser && user.balance > 0 && (
-              <div onClick={() => { setSelectedReceiver(bancoUser); setAmountDisplay(''); }}
-                style={{
-                  width: '76px', height: '76px', borderRadius: '50%',
-                  background: selectedReceiver?.id === bancoUser.id ? '#334155' : '#e2e8f0',
-                  color: selectedReceiver?.id === bancoUser.id ? 'white' : 'var(--text-main)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexDirection: 'column', cursor: 'pointer', textAlign: 'center',
-                  transition: '0.2s', fontSize: '11px', fontWeight: 'bold', padding: '4px'
-                }}
-              >🏦<br/>Banco</div>
-            )}
           </div>
 
-          {selectedReceiver && (
+          {selectedReceiver && selectedReceiver.role === 'player' && (
             <div>
               <p style={{ marginBottom: '8px', color: 'var(--text-muted)' }}>
-                Enviando para: <strong style={{ color: 'var(--text-main)' }}>{selectedReceiver.username === 'Férias' ? '🏖️ Imposto (Férias)' : selectedReceiver.username}</strong>
+                Enviando para: <strong style={{ color: 'var(--text-main)' }}>{selectedReceiver.username}</strong>
               </p>
               <input
                 className="input-field"
@@ -604,17 +609,57 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
         </div>
       )}
 
-      {/* ====== ABA COMPRAR CASA ====== */}
+      {/* ====== ABA COMPRAR CASA (80% BANCO + 20% FÉRIAS) ====== */}
       {activeTab === 'casas' && (
         <div className="glass">
-          <h3><Home size={20} style={{ verticalAlign: 'middle' }}/> Comprar Casa / Propriedade</h3>
+          <h3><Home size={20} style={{ verticalAlign: 'middle' }}/> Comprar Casa</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px' }}>
-            Para <strong>comprar uma casa</strong> no jogo, faça um <strong>Pix direto para o Banco</strong> com o valor da propriedade. O valor cai na conta do Banco e o comprovante fica salvo no seu Extrato (com data, horário e para quem foi).
+            Ao comprar uma casa, <strong>80% do valor vai para o Banco</strong> e <strong>20% vai automaticamente para o pote das Férias</strong>!
           </p>
           {user.balance <= 0 ? (
             <p style={{ color: 'var(--danger)', fontSize: '14px', background: '#fff0f0', border: '1px solid #fecaca', borderRadius: '10px', padding: '14px' }}>
-              ⚠️ Seu saldo está zerado. Com saldo zerado você <strong>não pode comprar casas nem terrenos</strong> —
-              apenas pagar outros jogadores e impostos (Férias).
+              ⚠️ Seu saldo está zerado. Com saldo zerado você <strong>não pode comprar casas</strong>.
+            </p>
+          ) : (
+            <div>
+              <input
+                className="input-field"
+                type="text"
+                inputMode="numeric"
+                placeholder="Valor da casa (múltiplos de 1.000)"
+                value={houseAmountDisplay}
+                onChange={e => setHouseAmountDisplay(formatarNumero(e.target.value))}
+              />
+              {desformatarNumero(houseAmountDisplay) > 0 && (() => {
+                const v = desformatarNumero(houseAmountDisplay);
+                const fShare = Math.round((v * 0.2) / 1000) * 1000;
+                const bShare = v - fShare;
+                return (
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px', marginTop: '-6px', marginBottom: '12px', fontSize: '13px' }}>
+                    <div>🏦 Banco (80%): <strong>M$ {bShare.toLocaleString('pt-BR')}</strong></div>
+                    <div style={{ color: '#b45309' }}>🏖️ Férias (20%): <strong>M$ {fShare.toLocaleString('pt-BR')}</strong></div>
+                  </div>
+                );
+              })()}
+              <button className="btn-primary" onClick={handleBuyHouse} disabled={desformatarNumero(houseAmountDisplay) <= 0}>
+                🏠 Comprar Casa
+              </button>
+              <p style={{ color: '#b45309', fontSize: '12px', marginTop: '12px' }}>⚠️ Se o valor estiver errado, somente o Admin pode fazer o estorno na aba Extrato.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ====== ABA COMPRAR IMÓVEL (100% BANCO) ====== */}
+      {activeTab === 'imovel' && (
+        <div className="glass">
+          <h3><Landmark size={20} style={{ verticalAlign: 'middle' }}/> Comprar Imóvel</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px' }}>
+            Use esta aba para <strong>comprar um imóvel/terreno</strong> do tabuleiro. <strong>100% do valor vai direto para o Banco</strong> e fica registrado no seu Extrato.
+          </p>
+          {user.balance <= 0 ? (
+            <p style={{ color: 'var(--danger)', fontSize: '14px', background: '#fff0f0', border: '1px solid #fecaca', borderRadius: '10px', padding: '14px' }}>
+              ⚠️ Seu saldo está zerado. Com saldo zerado você <strong>não pode comprar imóveis</strong>.
             </p>
           ) : bancoUser ? (
             <div>
@@ -622,13 +667,17 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
                 className="input-field"
                 type="text"
                 inputMode="numeric"
-                placeholder="Valor da casa/propriedade"
-                value={amountDisplay}
-                onChange={e => setAmountDisplay(formatarNumero(e.target.value))}
+                placeholder="Valor do imóvel (múltiplos de 1.000)"
+                value={imovelAmountDisplay}
+                onChange={e => setImovelAmountDisplay(formatarNumero(e.target.value))}
               />
-              {pixAmount > 0 && <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '-8px', marginBottom: '12px' }}>Pagando ao Banco: <strong>M$ {pixAmount.toLocaleString('pt-BR')}</strong></p>}
-              <button className="btn-primary" onClick={() => { setSelectedReceiver(bancoUser); setConfirmModal(true); }}>
-                🏦 Pagar ao Banco
+              {desformatarNumero(imovelAmountDisplay) > 0 && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '-8px', marginBottom: '12px' }}>
+                  Pagando 100% ao Banco: <strong>M$ {desformatarNumero(imovelAmountDisplay).toLocaleString('pt-BR')}</strong>
+                </p>
+              )}
+              <button className="btn-primary" onClick={handleBuyImovel} disabled={desformatarNumero(imovelAmountDisplay) <= 0}>
+                🏦 Comprar Imóvel (Pagar ao Banco)
               </button>
               <p style={{ color: '#b45309', fontSize: '12px', marginTop: '12px' }}>⚠️ Se o valor estiver errado, somente o Admin pode fazer o estorno na aba Extrato.</p>
             </div>
