@@ -385,6 +385,12 @@ io.on('connection', (socket) => {
     const listings = db.prepare("SELECT id FROM properties WHERE sellerId = ? AND status != 'sold'").all(userId);
     listings.forEach(p => db.prepare('DELETE FROM property_bids WHERE propertyId = ?').run(p.id));
     db.prepare("DELETE FROM properties WHERE sellerId = ? AND status != 'sold'").run(userId);
+    // Imóveis já vendidos: preserva histórico desvinculando o usuário
+    db.prepare('UPDATE properties SET sellerId = NULL WHERE sellerId = ?').run(userId);
+    db.prepare('UPDATE properties SET buyerId = NULL WHERE buyerId = ?').run(userId);
+    // Transações: preserva histórico desvinculando o usuário
+    db.prepare('UPDATE transactions SET senderId = NULL WHERE senderId = ?').run(userId);
+    db.prepare('UPDATE transactions SET receiverId = NULL WHERE receiverId = ?').run(userId);
     // Lances do jogador nos anúncios dos outros
     db.prepare('DELETE FROM property_bids WHERE bidderId = ?').run(userId);
     // Empréstimos e pedidos de uso de cartão
