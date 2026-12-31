@@ -1027,6 +1027,9 @@ export function createRealtimeSocket() {
         g.resetSeq = (g.resetSeq || 0) + 1;
         return null;
       });
+      // Limpa presença online e fila de notificações antigas no Firebase
+      remove(ref(rtdb, 'presence')).catch(() => {});
+      remove(ref(rtdb, 'events')).catch(() => {});
       return;
     }
 

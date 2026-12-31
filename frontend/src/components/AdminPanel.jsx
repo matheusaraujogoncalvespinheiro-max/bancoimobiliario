@@ -226,12 +226,15 @@ export default function AdminPanel({ socket, onLogout }) {
   };
 
   const handleResetGame = () => {
-    const typed = prompt(
-      'Isso vai APAGAR TUDO (jogadores, saldos, transações, imóveis, empréstimos e rodadas) e começar um novo jogo.\n\nDigite ZERAR para confirmar:'
-    );
-    if (typed !== 'ZERAR') return showMessage('Jogo NÃO foi zerado.');
+    if (
+      !confirm(
+        '⚠️ REINICIAR O JOGO?\n\nIsso vai APAGAR TODO MUNDO e ZERAR TUDO (jogadores, saldos, transações, imóveis, empréstimos, cartões, investimentos e rodadas) e começar do zero.\n\nDeseja continuar?'
+      )
+    ) {
+      return;
+    }
     socket.emit('reset_game');
-    showMessage('Jogo zerado! Novos jogadores podem ser criados.');
+    showMessage('🔄 Jogo reiniciado! Tudo foi zerado.');
   };
 
   const handleRemovePlayer = (u) => {
@@ -276,12 +279,19 @@ export default function AdminPanel({ socket, onLogout }) {
             <h3 style={{ margin: 0 }}>Status do Jogo</h3>
             <p style={{ margin: 0, opacity: 0.8 }}>Rodada Atual: {gameState.round}</p>
           </div>
-          <div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {!gameState.isStarted ? (
               <button className="btn-secondary" onClick={handleStartGame}>Iniciar Jogo</button>
             ) : (
               <button className="btn-secondary" onClick={handleNextRound}><RefreshCcw size={18}/> Avançar Rodada</button>
             )}
+            <button
+              className="btn-secondary"
+              style={{ background: '#dc2626', color: 'white', border: 'none' }}
+              onClick={handleResetGame}
+            >
+              🔄 Reiniciar Jogo
+            </button>
           </div>
         </div>
       )}
@@ -363,15 +373,15 @@ export default function AdminPanel({ socket, onLogout }) {
           </div>
 
           <div className="glass" style={{ border: '2px solid #fecaca', background: '#fff5f5' }}>
-            <h3 style={{ color: 'var(--danger)' }}>🗑️ Zerar Jogo</h3>
+            <h3 style={{ color: 'var(--danger)' }}>🔄 Reiniciar Jogo (Zerar Tudo)</h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '12px' }}>
-              Apaga TUDO (jogadores, saldos, transações, imóveis, empréstimos e rodadas) para começar um novo jogo do zero.
+              Apaga TODO MUNDO e zera tudo (jogadores, saldos, transações, imóveis, empréstimos, cartões, investimentos e rodadas) para começar do zero.
             </p>
             <button
               className="btn-primary"
               style={{ background: 'var(--danger)', width: '100%' }}
               onClick={handleResetGame}
-            >Zerar Jogo e Começar de Novo</button>
+            >🔄 Reiniciar Jogo e Começar do Zero</button>
           </div>
         </div>
       )}
