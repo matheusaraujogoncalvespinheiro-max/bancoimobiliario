@@ -406,7 +406,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
       {/* Cartão */}
       <div className="credit-card" style={{ marginBottom: '24px', width: '100%', maxWidth: '100%', background: activeCard ? activeTheme.grad : undefined, boxShadow: activeTheme ? activeTheme.shadow : undefined }}>
         {activeCard && (
-          <img src={`/cards/${activeCard.image}`} alt={activeCard.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.45, borderRadius: '16px' }} />
+          <img src={`${import.meta.env.BASE_URL}cards/${activeCard.image}`} alt={activeCard.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.45, borderRadius: '16px' }} />
         )}
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div className="card-label">Saldo Disponível</div>
@@ -430,7 +430,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
                 return (
                   <img
                     key={c.id}
-                    src={`/cards/${c.image}`}
+                    src={`${import.meta.env.BASE_URL}cards/${c.image}`}
                     alt={c.name}
                     title={`${c.name} (clique para ${on ? 'desativar' : 'ativar'} o tema)`}
                     onClick={() => setActiveCardId(on ? null : c.id)}
@@ -465,7 +465,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
                     borderRadius: '10px', padding: '6px 10px', transition: '0.2s'
                   }}
                 >
-                  <img src={`/cards/${c.image}`} alt={c.name} style={{ width: '34px', height: '24px', objectFit: 'cover', borderRadius: '4px' }} />
+                  <img src={`${import.meta.env.BASE_URL}cards/${c.image}`} alt={c.name} style={{ width: '34px', height: '24px', objectFit: 'cover', borderRadius: '4px' }} />
                   <span style={{ fontSize: '13px', fontWeight: '600', color: on ? 'white' : 'var(--text-main)' }}>
                     {c.emoji} {c.name.split(' ')[0]}{on ? ' ✓' : ''}
                   </span>
@@ -638,7 +638,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
               return (
                 <div key={c.id} style={{ padding: '14px', border: ownedByMe ? '2px solid #86efac' : '1px solid #e2e8f0', borderRadius: '12px', background: ownedByMe ? '#f0fdf4' : 'white' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                    <img src={`/cards/${c.image}`} alt={c.name} style={{ width: '120px', height: '86px', objectFit: 'cover', borderRadius: '10px', boxShadow: '0 4px 12px rgba(0,0,0,0.25)', flexShrink: 0 }} />
+                    <img src={`${import.meta.env.BASE_URL}cards/${c.image}`} alt={c.name} style={{ width: '120px', height: '86px', objectFit: 'cover', borderRadius: '10px', boxShadow: '0 4px 12px rgba(0,0,0,0.25)', flexShrink: 0 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 'bold', fontSize: '16px' }}>{c.name}</div>
                       <div style={{ fontWeight: 'bold', color: 'var(--primary)', fontSize: '15px', marginTop: '4px' }}>M$ {c.price.toLocaleString('pt-BR')}</div>

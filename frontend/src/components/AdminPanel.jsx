@@ -491,7 +491,7 @@ export default function AdminPanel({ socket, onLogout }) {
                   {cardRequests.map(r => (
                     <div key={r.id} style={{ padding: '12px', border: '1px solid #fde68a', borderRadius: '10px', background: 'white' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <img src={`/cards/${r.image}`} alt={r.cardName} style={{ width: '72px', height: '52px', objectFit: 'cover', borderRadius: '6px', flexShrink: 0 }} />
+                        <img src={`${import.meta.env.BASE_URL}cards/${r.image}`} alt={r.cardName} style={{ width: '72px', height: '52px', objectFit: 'cover', borderRadius: '6px', flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 'bold' }}>{r.username} quer usar <span style={{ color: 'var(--primary)' }}>{r.cardName}</span></div>
                           {r.receiverName && (
@@ -535,7 +535,7 @@ export default function AdminPanel({ socket, onLogout }) {
                   {specialCards.map(c => (
                     <div key={c.id} style={{ padding: '12px', border: '1px solid #e2e8f0', borderRadius: '10px', background: 'white' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <img src={`/cards/${c.image}`} alt={c.name} style={{ width: '96px', height: '68px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }} />
+                        <img src={`${import.meta.env.BASE_URL}cards/${c.image}`} alt={c.name} style={{ width: '96px', height: '68px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 'bold' }}>{c.name} <span style={{ color: 'var(--primary)' }}>M$ {c.price.toLocaleString('pt-BR')}</span></div>
                           <div style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '4px 0' }}>{c.description}</div>
