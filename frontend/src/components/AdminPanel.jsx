@@ -300,9 +300,6 @@ export default function AdminPanel({ socket, onLogout }) {
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '4px' }}>
         <button className={activeTab === 'jogadores' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('jogadores')}>Controle</button>
-        <button className={activeTab === 'investimentos' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('investimentos')}>
-          📈 Investimentos{(investmentsData.requests?.length || 0) > 0 ? ` (${investmentsData.requests.length})` : ''}
-        </button>
         <button className={activeTab === 'emprestimos' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('emprestimos')}>Empréstimos</button>
         <button className={activeTab === 'extrato' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('extrato')}>Extrato Global</button>
         <button className={activeTab === 'mercado' ? 'btn-primary' : 'btn-secondary'} onClick={() => setActiveTab('mercado')}>Mercado</button>

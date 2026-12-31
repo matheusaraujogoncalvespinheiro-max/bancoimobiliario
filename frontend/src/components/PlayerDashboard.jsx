@@ -398,7 +398,6 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
     ['home', '💳 Pix'],
     ['casas', '🏠 Comprar Casa'],
     ['imovel', '🏢 Comprar Imóvel'],
-    ['investimentos', '📈 Investimentos'],
     ['bandeiras', '💎 Cartões'],
     ['extrato', '📄 Extrato'],
     ['emprestimo', '💰 Empréstimos'],
