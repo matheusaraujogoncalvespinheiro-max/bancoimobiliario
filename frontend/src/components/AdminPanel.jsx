@@ -3,6 +3,17 @@ import { LogOut, PlusCircle, Gift, Landmark, Clock, RefreshCcw, ScrollText, Pigg
 import { syncGameSnapshot, syncTransaction, syncMarket, syncLoans } from '../services/firebase';
 import { apiFetch } from '../services/firebaseBackend';
 
+function formatarNumero(valor) {
+  const num = String(valor).replace(/\D/g, '');
+  if (!num) return '';
+  return Number(num).toLocaleString('pt-BR');
+}
+
+function desformatarNumero(valor) {
+  if (!valor) return 0;
+  return Number(String(valor).replace(/\./g, '').replace(',', '.')) || 0;
+}
+
 export default function AdminPanel({ socket, onLogout }) {
   const [activeTab, setActiveTab] = useState('jogadores'); // jogadores, mercado, extrato, emprestimos
 
@@ -147,7 +158,7 @@ export default function AdminPanel({ socket, onLogout }) {
       const res = await apiFetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, initialBalance: Number(initialBalance) })
+        body: JSON.stringify({ username, password, initialBalance: desformatarNumero(initialBalance) })
       });
       if (res.ok) {
         showMessage('Conta criada com sucesso!');
@@ -163,9 +174,10 @@ export default function AdminPanel({ socket, onLogout }) {
 
   const handlePayFromBank = (e) => {
     e.preventDefault();
-    if (!payPlayerId || !payAmount || !bancoId) return;
-    socket.emit('pix', { senderId: bancoId, receiverId: Number(payPlayerId), amount: Number(payAmount) });
-    showMessage(`M$ ${Number(payAmount).toLocaleString('pt-BR')} pago com sucesso!`);
+    const valor = desformatarNumero(payAmount);
+    if (!payPlayerId || !valor || !bancoId) return;
+    socket.emit('pix', { senderId: bancoId, receiverId: Number(payPlayerId), amount: valor });
+    showMessage(`M$ ${valor.toLocaleString('pt-BR')} pago com sucesso!`);
     setPayAmount(''); setPayPlayerId('');
   };
 
@@ -277,7 +289,7 @@ export default function AdminPanel({ socket, onLogout }) {
             <form onSubmit={handleCreateAccount}>
               <input className="input-field" type="text" placeholder="Nome" value={username} onChange={e => setUsername(e.target.value)} required />
               <input className="input-field" type="password" placeholder="Senha" value={password} onChange={e => setPassword(e.target.value)} required />
-              <input className="input-field" type="number" placeholder="Saldo Inicial" value={initialBalance} onChange={e => setInitialBalance(e.target.value)} required />
+              <input className="input-field" type="text" inputMode="numeric" placeholder="Saldo Inicial (ex: 2.500.000)" value={initialBalance} onChange={e => setInitialBalance(formatarNumero(e.target.value))} required />
               <button className="btn-primary" type="submit">Criar Conta</button>
             </form>
           </div>
@@ -289,7 +301,7 @@ export default function AdminPanel({ socket, onLogout }) {
                 <option value="" disabled>Para quem?</option>
                 {users.map(u => <option key={u.id} value={u.id} disabled={!!u.isBankrupt}>{u.username}{u.isBankrupt ? ' (Faliu)' : ''}</option>)}
               </select>
-              <input className="input-field" type="number" step="1000" placeholder="Valor (Múltiplos de 1.000)" value={payAmount} onChange={e => setPayAmount(e.target.value)} required />
+              <input className="input-field" type="text" inputMode="numeric" placeholder="Valor (Múltiplos de 1.000)" value={payAmount} onChange={e => setPayAmount(formatarNumero(e.target.value))} required />
               <button className="btn-primary" type="submit">Pagar Jogador</button>
             </form>
           </div>
