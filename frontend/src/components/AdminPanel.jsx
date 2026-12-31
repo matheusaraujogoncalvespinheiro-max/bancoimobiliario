@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { LogOut, PlusCircle, Gift, Landmark, Clock, RefreshCcw, ScrollText, PiggyBank, HandCoins, CreditCard, Check, X, Trash2 } from 'lucide-react';
 import { syncGameSnapshot, syncTransaction, syncMarket, syncLoans } from '../services/firebase';
-import { API_URL } from '../config';
+import { apiFetch } from '../services/firebaseBackend';
 
 export default function AdminPanel({ socket, onLogout }) {
   const [activeTab, setActiveTab] = useState('jogadores'); // jogadores, mercado, extrato, emprestimos
@@ -33,7 +33,7 @@ export default function AdminPanel({ socket, onLogout }) {
 
   const fetchData = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/game_state`);
+      const res = await apiFetch('/api/game_state');
       const data = await res.json();
       if (data.state) setGameState(data.state);
       
@@ -56,7 +56,7 @@ export default function AdminPanel({ socket, onLogout }) {
 
   const fetchHistory = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/history`);
+      const res = await apiFetch('/api/history');
       const data = await res.json();
       if (Array.isArray(data)) {
         setHistory(data);
@@ -68,8 +68,8 @@ export default function AdminPanel({ socket, onLogout }) {
   const fetchMarket = async () => {
     try {
       const [res, hRes] = await Promise.all([
-        fetch(`${API_URL}/api/market?role=admin`),
-        fetch(`${API_URL}/api/market/history`)
+        apiFetch('/api/market?role=admin'),
+        apiFetch('/api/market/history')
       ]);
       const data = await res.json();
       const hData = await hRes.json();
@@ -83,7 +83,7 @@ export default function AdminPanel({ socket, onLogout }) {
 
   const fetchLoans = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/loans`);
+      const res = await apiFetch('/api/loans');
       const data = await res.json();
       if (Array.isArray(data)) {
         setLoans(data);
@@ -94,7 +94,7 @@ export default function AdminPanel({ socket, onLogout }) {
 
   const fetchSpecialCards = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/special_cards`);
+      const res = await apiFetch('/api/special_cards');
       const data = await res.json();
       if (Array.isArray(data)) setSpecialCards(data);
     } catch (e) { console.error(e); }
@@ -102,7 +102,7 @@ export default function AdminPanel({ socket, onLogout }) {
 
   const fetchCardRequests = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/card_use_requests`);
+      const res = await apiFetch('/api/card_use_requests');
       const data = await res.json();
       if (Array.isArray(data)) setCardRequests(data);
     } catch (e) { console.error(e); }
@@ -144,7 +144,7 @@ export default function AdminPanel({ socket, onLogout }) {
   const handleCreateAccount = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_URL}/api/users`, {
+      const res = await apiFetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password, initialBalance: Number(initialBalance) })

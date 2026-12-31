@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { LogOut, Send, PiggyBank, Landmark, ScrollText, HandCoins, Clock, Tag, ShoppingCart, Home, CreditCard } from 'lucide-react';
 import { syncGameSnapshot, syncTransaction, syncMarket, syncLoans } from '../services/firebase';
-import { API_URL } from '../config';
+import { apiFetch } from '../services/firebaseBackend';
 
 function formatarNumero(valor) {
   const num = String(valor).replace(/\D/g, '');
@@ -86,7 +86,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
 
   const fetchData = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/game_state`);
+      const res = await apiFetch('/api/game_state');
       const data = await res.json();
       if (data.users && Array.isArray(data.users)) {
         setAllUsers(data.users.filter(u => parseInt(u.id) !== uid));
@@ -103,7 +103,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
 
   const fetchHistory = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/history/${user.id}`);
+      const res = await apiFetch(`/api/history/${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setHistory(data);
@@ -115,9 +115,9 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
   const fetchMarket = async () => {
     try {
       const [mRes, meRes, hRes] = await Promise.all([
-        fetch(`${API_URL}/api/market`),
-        fetch(`${API_URL}/api/market/mine/${user.id}`),
-        fetch(`${API_URL}/api/market/history`)
+        apiFetch('/api/market'),
+        apiFetch(`/api/market/mine/${user.id}`),
+        apiFetch('/api/market/history')
       ]);
       const mData = await mRes.json();
       const meData = await meRes.json();
@@ -136,7 +136,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
 
   const fetchLoans = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/loans/${user.id}`);
+      const res = await apiFetch(`/api/loans/${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setLoans(data);
@@ -147,7 +147,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
 
   const fetchSpecialCards = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/special_cards`);
+      const res = await apiFetch('/api/special_cards');
       const data = await res.json();
       if (Array.isArray(data)) setSpecialCards(data);
     } catch(e) {}
@@ -155,7 +155,7 @@ export default function PlayerDashboard({ user, setUser, socket, onLogout }) {
 
   const fetchMyCardRequests = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/card_use_requests?userId=${user.id}`);
+      const res = await apiFetch(`/api/card_use_requests?userId=${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) setMyCardRequests(data);
     } catch(e) {}

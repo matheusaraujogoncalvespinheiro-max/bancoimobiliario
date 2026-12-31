@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { io } from 'socket.io-client';
 import Login from './components/Login';
 import AdminPanel from './components/AdminPanel';
 import PlayerDashboard from './components/PlayerDashboard';
+import { createRealtimeSocket } from './services/firebaseBackend';
 import { syncUser } from './services/firebase';
-import { SOCKET_URL } from './config';
 import { Bell, X } from 'lucide-react';
 
-const socket = io(SOCKET_URL);
+const socket = createRealtimeSocket();
 
 // Som de dinheiro via Web Audio API
 function playMoneySound() {
